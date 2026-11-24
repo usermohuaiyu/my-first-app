@@ -1,0 +1,4 @@
+streamlit>=1.40
+
+# 只有 step4_ai.py 需要 openai，做前 3 步可以先不装
+openai>=1.30
