@@ -29,31 +29,40 @@ st.title("啵啵啵 Python 陪练")
 st.caption("你哪是造物者难辞其咎的败笔, 你是芸芸众生望尘莫及的瑰丽")
 
 
+# 判断评分函数
 def judge(text, item):
-    """把学生答案和题目的评分要点比一比，返回 (命中的要点数, 总要点数)。"""
+    """把学生答案和题目的评分要点比一比。
+
+    Args:
+        text: 学生的答案，字符串
+        item: 一道题的字典，必须含 "points" 键
+
+    Returns:
+        (命中的要点数, 总要点数)，两个整数
+    """
     text = text.lower()
     hit = sum(
-        1 for group in item["points"]
+        1 for group in item["points"] # 遍历并返回1(如果判断条件成立)
         if any(word.lower() in text for word in group)
-    )
+    )   # 判断同义词中是否有任意一个命中
     return hit, len(item["points"])
 
-
+# 网页名字与不同大小标题; 一个评分函数
 # ============================================================
 #  状态：所有"跨重跑要记住的东西"，一律放 session_state
 # ============================================================
 if "phase" not in st.session_state:
     st.session_state.phase = "asking"                 # asking（等作答）/ judged（已批改）
 if "current" not in st.session_state:
-    st.session_state.current = random.choice(QUESTIONS)
-if "verdict" not in st.session_state:
-    st.session_state.verdict = None
+    st.session_state.current = random.choice(QUESTIONS) # 保证每次交互题目字典不变
+if "verdict" not in st.session_state:                    
+    st.session_state.verdict = None                    # 用来放裁决信息
 if "rows" not in st.session_state:
     st.session_state.rows = []                        # 每题一条记录，用来算正确率
 if "round" not in st.session_state:
     st.session_state.round = 0                        # 换一次数字 = 换一个新的空输入框
 
-
+# 网页答完一题后需要保留存储的信息
 # ============================================================
 #  侧边栏：成绩单
 # ============================================================
@@ -63,13 +72,13 @@ with st.sidebar:
     total = len(st.session_state.rows)
     ok = sum(1 for row in st.session_state.rows if row["ok"])
 
-    col1, col2 = st.columns(2)
+    col1, col2 = st.columns(2) # 把页面横向切成 n 列，返回一个列表
     col1.metric("答过", total)
-    col2.metric("答对", ok)
+    col2.metric("答对", ok) # 显示一个「小标题 + 大数字」的指标卡片
 
     if total:
-        st.progress(ok / total)
-        st.caption(f"正确率 {ok / total:.0%}")
+        st.progress(ok / total) #画进度条
+        st.caption(f"正确率 {ok / total:.0%}") # 显示小灰字
     else:
         st.caption("还没开始")
 
@@ -79,7 +88,7 @@ with st.sidebar:
             st.session_state.pop(key, None)
         st.rerun()
 
-
+# 成绩单展示与重置键按钮
 # ============================================================
 #  主区：出题 → 作答 → 批改 → 下一题
 # ============================================================
@@ -95,7 +104,7 @@ if st.session_state.phase == "asking":
     )
 
     if st.button("提交", type="primary"):
-        if not answer.strip():
+        if not answer.strip(): # 判断回答是否为空; strip() 去掉首尾空格，返回新字符串
             st.warning("先写点什么再交 🙂")
         else:
             hit, total_points = judge(answer, item)
@@ -115,12 +124,11 @@ else:
     v = st.session_state.verdict
 
     if v["ok"]:
-        st.success(f"要点抓到了 {v['hit']}/{v['total']} 👏")
+        st.success(f"要点抓到了 {v['hit']}/{v['total']} 👏") # 绿色背景框
     else:
-        st.error(f"只抓到 {v['hit']}/{v['total']} 个要点，看下参考答案")
-
-    st.markdown(f"**你的回答**\n\n> {v['text']}")
-    st.info(f"**参考答案**：{item['answer']}")
+        st.error(f"只抓到 {v['hit']}/{v['total']} 个要点，看下参考答案") # 红色背景框
+    st.markdown(f"**你的回答**\n\n> {v['text']}")  # 渲染Markdown st.write也可以
+    st.info(f"**参考答案**：{item['answer']}")  # 蓝色背景框
 
     if st.button("下一题", type="primary"):
         pool = [q for q in QUESTIONS if q is not item] or QUESTIONS
@@ -130,7 +138,7 @@ else:
         st.session_state.round += 1
         st.rerun()
 
-
+# 答题批改加答案展示; 下一题
 # ============================================================
 #  底部：答题记录（可折叠）
 # ============================================================
