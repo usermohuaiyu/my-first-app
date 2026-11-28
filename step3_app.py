@@ -15,7 +15,7 @@
   · 改那句说明文字：第 29 行  st.caption(...)
   · 改按钮上的字：第 97 行 / 第 125 行
   · 加题：编辑 questions.py
-  · 改判分松紧：第 102 行  passed = hit * 2 >= total_points
+  · 改判分松紧：改判分松紧：第 111 行  passed = hit >= 1
 """
 
 import random
@@ -80,7 +80,7 @@ with st.sidebar:
         st.progress(ok / total) #画进度条
         st.caption(f"正确率 {ok / total:.0%}") # 显示小灰字
     else:
-        st.caption("还没开始")
+        st.caption("还没开始") 
 
     st.divider()
     if st.button("清空重来"):
@@ -108,7 +108,7 @@ if st.session_state.phase == "asking":
             st.warning("先写点什么再交 🙂")
         else:
             hit, total_points = judge(answer, item)
-            passed = hit * 2 >= total_points      # 抓到一半要点就算过
+            passed = hit >= 1      # 抓到一个要点就算过
 
             st.session_state.verdict = {
                 "text": answer, "hit": hit,
