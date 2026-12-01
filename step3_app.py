@@ -76,6 +76,16 @@ def load_stats():
     conn.close()
     return total, ok, (ok / total if total else 0)
 
+def load_attempts(limit=20):
+    conn = sqlite3.connect("my.db")
+    c = conn.cursor()
+    rows = c.execute(
+        "SELECT question, answer, ok, created_at"
+        " FROM attempts ORDER BY id DESC LIMIT ?", (limit,)
+    ).fetchall()
+    conn.close()
+    return rows
+
 # 网页名字与不同大小标题; 一个评分函数
 # ============================================================
 #  状态：所有"跨重跑要记住的东西"，一律放 session_state
@@ -173,8 +183,11 @@ else:
 # ============================================================
 #  底部：答题记录（可折叠）
 # ============================================================
-if st.session_state.rows:
-    with st.expander(f"我答过的 {len(st.session_state.rows)} 题"):
-        for row in reversed(st.session_state.rows):
-            st.markdown(f"{'✅' if row['ok'] else '❌'} **{row['q']}**")
-            st.caption(f"你写的是：{row['text']}")
+rows = load_attempts()
+if rows:
+    with st.expander(f"我答过的 {len(rows)} 题"):
+        for row in rows:
+            mark = "✅" if row[2] else "❌"
+            st.markdown(f"{mark} **{row[0]}**")
+            st.caption(f"你写的是：{row[1]}")
+            st.caption(f"时间：{row[3]}")
