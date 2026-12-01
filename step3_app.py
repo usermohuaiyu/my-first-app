@@ -24,6 +24,8 @@ import streamlit as st
 
 from questions import QUESTIONS   # ← 题库在那个文件里
 
+import sqlite3
+
 st.set_page_config(page_title="Python 陪练", page_icon="🐍")
 st.title("啵啵啵 Python 陪练")
 st.caption("你哪是造物者难辞其咎的败笔, 你是芸芸众生望尘莫及的瑰丽")
@@ -47,6 +49,33 @@ def judge(text, item):
     )   # 判断同义词中是否有任意一个命中
     return hit, len(item["points"])
 
+def save_attempt(question, answer, ok):
+    """储存st.session_state.rows里的数据
+
+    Args:
+        question (_type_): st.session_state.rows里字典的item["q"]
+        answer (_type_): st.session_state.rows里字典的answer
+        ok (_type_): st.session_state.rows里字典的passed
+    """
+    conn = sqlite3.connect("my.db")
+    c = conn.cursor()
+    c.execute("CREATE TABLE IF NOT EXISTS attempts ("
+                "id INTEGER PRIMARY KEY, question TEXT, answer TEXT,"
+                " ok INTEGER, created_at TEXT)")
+    c.execute("INSERT INTO attempts (question, answer, ok, created_at)"
+                "VALUES (?,?,?,datetime('now'))",
+                (question, answer, 1 if ok else 0),)
+    conn.commit()   
+    conn.close()
+
+def load_stats():
+    conn = sqlite3.connect("my.db")
+    c = conn.cursor()
+    total = c.execute("SELECT COUNT(*)FROM attempts").fetchone()[0]
+    ok = c.execute("SELECT COUNT(*)FROM attempts WHERE ok=1").fetchone()[0]
+    conn.close()
+    return total, ok, (ok / total if total else 0)
+
 # 网页名字与不同大小标题; 一个评分函数
 # ============================================================
 #  状态：所有"跨重跑要记住的东西"，一律放 session_state
@@ -69,8 +98,9 @@ if "round" not in st.session_state:
 with st.sidebar:
     st.header("成绩单")
 
-    total = len(st.session_state.rows)
-    ok = sum(1 for row in st.session_state.rows if row["ok"])
+    data = load_stats()
+    total = data[0]
+    ok = data[1]
 
     col1, col2 = st.columns(2) # 把页面横向切成 n 列，返回一个列表
     col1.metric("答过", total)
@@ -117,6 +147,7 @@ if st.session_state.phase == "asking":
             st.session_state.rows.append({
                 "q": item["q"], "text": answer, "ok": passed,
             })
+            save_attempt(item["q"], answer, passed)   
             st.session_state.phase = "judged"
             st.rerun()
 
