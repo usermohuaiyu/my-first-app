@@ -50,12 +50,12 @@ def judge(text, item):
     return hit, len(item["points"])
 
 def save_attempt(question, answer, ok):
-    """储存st.session_state.rows里的数据
+    """把一次答题写进 my.db 的 attempts 表
 
     Args:
-        question (_type_): st.session_state.rows里字典的item["q"]
-        answer (_type_): st.session_state.rows里字典的answer
-        ok (_type_): st.session_state.rows里字典的passed
+    question: 题目原文
+    answer: 用户写的内容
+    ok: 是否通过（True/False，存进库时转成 1/0）
     """
     conn = sqlite3.connect("my.db")
     c = conn.cursor()
@@ -63,7 +63,7 @@ def save_attempt(question, answer, ok):
                 "id INTEGER PRIMARY KEY, question TEXT, answer TEXT,"
                 " ok INTEGER, created_at TEXT)")
     c.execute("INSERT INTO attempts (question, answer, ok, created_at)"
-                "VALUES (?,?,?,datetime('now'))",
+                "VALUES (?,?,?,datetime('now','localtime'))",
                 (question, answer, 1 if ok else 0),)
     conn.commit()   
     conn.close()
@@ -86,6 +86,17 @@ def load_attempts(limit=20):
     conn.close()
     return rows
 
+def init_db():
+    conn = sqlite3.connect("my.db")
+    c = conn.cursor()
+    c.execute("CREATE TABLE IF NOT EXISTS attempts ("
+              "id INTEGER PRIMARY KEY, question TEXT, answer TEXT,"
+              " ok INTEGER, created_at TEXT)")
+    conn.commit()
+    conn.close()
+
+init_db()  
+
 # 网页名字与不同大小标题; 一个评分函数
 # ============================================================
 #  状态：所有"跨重跑要记住的东西"，一律放 session_state
@@ -96,8 +107,6 @@ if "current" not in st.session_state:
     st.session_state.current = random.choice(QUESTIONS) # 保证每次交互题目字典不变
 if "verdict" not in st.session_state:                    
     st.session_state.verdict = None                    # 用来放裁决信息
-if "rows" not in st.session_state:
-    st.session_state.rows = []                        # 每题一条记录，用来算正确率
 if "round" not in st.session_state:
     st.session_state.round = 0                        # 换一次数字 = 换一个新的空输入框
 
@@ -105,6 +114,7 @@ if "round" not in st.session_state:
 # ============================================================
 #  侧边栏：成绩单
 # ============================================================
+
 with st.sidebar:
     st.header("成绩单")
 
@@ -124,9 +134,15 @@ with st.sidebar:
 
     st.divider()
     if st.button("清空重来"):
-        for key in ["phase", "current", "verdict", "rows", "round"]:
+        for key in ["phase", "current", "verdict", "round"]:
             st.session_state.pop(key, None)
-        st.rerun()
+
+    conn = sqlite3.connect("my.db")
+    conn.execute("DELETE FROM attempts")
+    conn.commit()
+    conn.close()
+
+    st.rerun()
 
 # 成绩单展示与重置键按钮
 # ============================================================
@@ -154,9 +170,6 @@ if st.session_state.phase == "asking":
                 "text": answer, "hit": hit,
                 "total": total_points, "ok": passed,
             }
-            st.session_state.rows.append({
-                "q": item["q"], "text": answer, "ok": passed,
-            })
             save_attempt(item["q"], answer, passed)   
             st.session_state.phase = "judged"
             st.rerun()
@@ -185,7 +198,10 @@ else:
 # ============================================================
 rows = load_attempts()
 if rows:
-    with st.expander(f"我答过的 {len(rows)} 题"):
+    title = f"我答过的 {total} 题"
+    if len(rows) < total:
+        title += f"（只显示最近 {len(rows)} 条）"
+    with st.expander(title):
         for row in rows:
             mark = "✅" if row[2] else "❌"
             st.markdown(f"{mark} **{row[0]}**")
