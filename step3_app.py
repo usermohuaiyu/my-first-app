@@ -137,12 +137,12 @@ with st.sidebar:
         for key in ["phase", "current", "verdict", "round"]:
             st.session_state.pop(key, None)
 
-    conn = sqlite3.connect("my.db")
-    conn.execute("DELETE FROM attempts")
-    conn.commit()
-    conn.close()
+        conn = sqlite3.connect("my.db")
+        conn.execute("DELETE FROM attempts")
+        conn.commit()
+        conn.close()
 
-    st.rerun()
+        st.rerun()
 
 # 成绩单展示与重置键按钮
 # ============================================================
