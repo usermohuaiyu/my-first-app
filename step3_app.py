@@ -26,6 +26,8 @@ from questions import QUESTIONS   # ← 题库在那个文件里
 
 import sqlite3
 
+from ai import ask_ai
+
 st.set_page_config(page_title="Python 陪练", page_icon="🐍")
 st.title("啵啵啵 Python 陪练")
 st.caption("你哪是造物者难辞其咎的败笔, 你是芸芸众生望尘莫及的瑰丽")
@@ -163,34 +165,31 @@ if st.session_state.phase == "asking":
         if not answer.strip(): # 判断回答是否为空; strip() 去掉首尾空格，返回新字符串
             st.warning("先写点什么再交 🙂")
         else:
-            hit, total_points = judge(answer, item)
-            passed = hit >= 1      # 抓到一个要点就算过
+            with st.spinner("AI 正在读你的答案…"):
+                try:
+                    feedback = ask_ai(item["q"], item["answer"], answer)
+                except Exception as exc:
+                    st.error(f"调用失败：{exc}")
+                    st.stop()
 
-            st.session_state.verdict = {
-                "text": answer, "hit": hit,
-                "total": total_points, "ok": passed,
-            }
-            save_attempt(item["q"], answer, passed)   
+            st.session_state.verdict = {"text": answer, "feedback": feedback}
+            save_attempt(item["q"], answer, 1)   
             st.session_state.phase = "judged"
             st.rerun()
 
 else:
     v = st.session_state.verdict
+    st.markdown(f"**你的回答**\n\n> {v['text']}")
+    st.info(v["feedback"])                  
+    st.markdown(f"**参考答案**\n\n> {item['answer']}")
 
-    if v["ok"]:
-        st.success(f"要点抓到了 {v['hit']}/{v['total']} 👏") # 绿色背景框
-    else:
-        st.error(f"只抓到 {v['hit']}/{v['total']} 个要点，看下参考答案") # 红色背景框
-    st.markdown(f"**你的回答**\n\n> {v['text']}")  # 渲染Markdown st.write也可以
-    st.info(f"**参考答案**：{item['answer']}")  # 蓝色背景框
-
-    if st.button("下一题", type="primary"):
-        pool = [q for q in QUESTIONS if q is not item] or QUESTIONS
-        st.session_state.current = random.choice(pool)
-        st.session_state.verdict = None
-        st.session_state.phase = "asking"
-        st.session_state.round += 1
-        st.rerun()
+if st.button("下一题", type="primary"):
+    pool = [q for q in QUESTIONS if q is not item] or QUESTIONS
+    st.session_state.current = random.choice(pool)
+    st.session_state.verdict = None
+    st.session_state.phase = "asking"
+    st.session_state.round += 1
+    st.rerun()
 
 # 答题批改加答案展示; 下一题
 # ============================================================
