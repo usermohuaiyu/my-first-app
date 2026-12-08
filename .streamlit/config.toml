@@ -1,0 +1,16 @@
+[theme]
+primaryColor = "#2563eb" #按钮、进度条、链接这些"强调元素"用的颜色
+backgroundColor = "#ffffff" #整页的底色
+font = "sans serif" # 字体
+baseFontSize = 18
+
+
+
+
+
+
+
+
+
+
+
